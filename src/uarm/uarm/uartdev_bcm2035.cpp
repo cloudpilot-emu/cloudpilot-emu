@@ -1,6 +1,7 @@
 #include "uartdev_bcm2035.h"
 
 #include <cstdio>
+#include <cstdlib>
 
 #include "savestate/savestateAll.h"
 #include "scheduler.h"

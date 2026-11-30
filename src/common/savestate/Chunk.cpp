@@ -1,5 +1,6 @@
 #include "Chunk.h"
 
+#include <cstdlib>
 #include <cstring>
 
 #include "CPEndian.h"

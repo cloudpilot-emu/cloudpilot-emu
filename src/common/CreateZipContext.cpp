@@ -1,5 +1,7 @@
 #include "CreateZipContext.h"
 
+#include <cstdlib>
+
 #include "zip/zip.h"
 
 CreateZipContext::CreateZipContext() {}
