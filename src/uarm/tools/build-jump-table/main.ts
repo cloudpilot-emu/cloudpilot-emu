@@ -26,6 +26,45 @@ function getFunctionLikeOne(module: binaryen.Module, fragment: string): binaryen
     return refs.length === 1 ? refs[0] : 0;
 }
 
+function assertAllHandlesUsed(
+    execFnNameToHandleMap: Map<string, number>,
+    usedFunctions: Set<string>,
+    memorySystem: string,
+): void {
+    const missing = Array.from(execFnNameToHandleMap.keys()).filter((name) => !usedFunctions.has(name));
+
+    if (missing.length > 0) {
+        throw new Error(
+            `${memorySystem}: ${missing.length} Exec fns not referenced by decoder. This is probably a bug and will not produce working code:\n` +
+                missing.map((name) => `  ${unmangleName(name)}`).join('\n'),
+        );
+    }
+}
+
+function assertNoResidualTaggedConstants(module: binaryen.Module, fragments: Array<string>): void {
+    for (const fragment of fragments) {
+        for (const fn of getFunctionLike(module, fragment)) {
+            const info = binaryen.getFunctionInfo(fn);
+            const text: string = binaryen.emitText(info.body);
+
+            const residuals = new Set<number>();
+            for (const match of text.matchAll(/\(i32\.const\s+(-?\d+)\)/g)) {
+                const value = parseInt(match[1], 10) >>> 0;
+                if (value >>> 16 === 0x53ae) residuals.add(value);
+            }
+
+            if (residuals.size > 0) {
+                throw new Error(
+                    `${unmangleName(info.name)}: ${residuals.size} prefixed prefixed constants remaining after mapping. This probably a bug and will not produce working code:\n` +
+                        `(${Array.from(residuals)
+                            .map((value) => `0x${value.toString(16)}`)
+                            .join(', ')}). `,
+                );
+            }
+        }
+    }
+}
+
 function buildDispatcher(module: binaryen.Module, execFnHandles: Array<[string, number]>): binaryen.ExpressionRef {
     const sortedHandles = execFnHandles.slice().sort(([, h1], [, h2]) => h1 - h2);
 
@@ -216,6 +255,10 @@ async function main(input: string, output: string): Promise<void> {
         .data.map((name, i): [number, string] => [i + 1, name])
         .filter(([, name]) => name.includes('execFn_'));
 
+    if (execFnTableEntries.length === 0) {
+        throw new Error('no execFn_ entries found in the function table; module build without debug info?');
+    }
+
     const execFnTableEntryToNameMap = new Map(execFnTableEntries);
 
     const execFnHandlesArmMmu = execFnTableEntries
@@ -255,6 +298,16 @@ async function main(input: string, output: string): Promise<void> {
     getFunctionLike(module, 'cpuPrvDecoderThumb<1').forEach((fnInfo) =>
         remapExecFunctions(module, fnInfo, execFnTableEntryToNameMap, execFnNameToHandleMapMpu, usedFunctionsMpu),
     );
+
+    assertAllHandlesUsed(execFnNameToHandleMapMmu, usedFunctionsMmu, 'MMU');
+    assertAllHandlesUsed(execFnNameToHandleMapMpu, usedFunctionsMpu, 'MPU');
+
+    assertNoResidualTaggedConstants(module, [
+        'cpuPrvDecoderArm<0',
+        'cpuPrvDecoderArm<1',
+        'cpuPrvDecoderThumb<0',
+        'cpuPrvDecoderThumb<1',
+    ]);
 
     const usedHandlesArmMmu = Array.from(usedFunctionsMmu)
         .filter((name) => !isThumb(name) && isMemorySystemMMU(name))
