@@ -61,7 +61,7 @@ RANLIB_NATIVE ?= ranlib
 
 CC_EMCC ?= emcc
 CXX_EMCC ?= emcc
-LD_EMCC ?= emcc
+LD_EMCC ?= em++
 AR_EMCC ?= emar
 RANLIB_EMCC = emranlib
 
