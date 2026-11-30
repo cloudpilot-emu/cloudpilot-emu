@@ -74,7 +74,13 @@
 #define SAVESTATE_VERSION 3
 
 #ifdef __EMSCRIPTEN__
-    #define PREFIX_EXEC_FN(...) (ExecFn((uint32_t)__VA_ARGS__ + EXEC_FN_PREFIX_VALUE))
+    // Keep the optimizer from sticking its nose into our taggings scheme
+    #define PREFIX_EXEC_FN(...)                                                      \
+        ({                                                                           \
+            uint32_t prefixedExecFn_ = (uint32_t)__VA_ARGS__ + EXEC_FN_PREFIX_VALUE; \
+            __asm__("" : "+r"(prefixedExecFn_));                                     \
+            (ExecFn) prefixedExecFn_;                                                \
+        })
     #define ATTR_EMCC_NOINLINE __attribute__((noinline))
 #else
     #define PREFIX_EXEC_FN(...) (__VA_ARGS__)
