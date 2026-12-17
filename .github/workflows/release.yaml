@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "[0-9]+.[0-9]+.[0-9]+"
+      - "[0-9]+.[0-9]+.[0-9]+-pre-[0-9]+"
 
 env:
   EM_VERSION: 6.0.0
@@ -41,7 +42,10 @@ jobs:
           submodules: "true"
       - name: Get version
         id: version
-        run: echo ::set-output name=VERSION::${GITHUB_REF#refs/tags/}
+        run: |
+          TAG_NAME="${GITHUB_REF#refs/tags/}"
+          echo "VERSION=${TAG_NAME%-pre-*}" >> "$GITHUB_OUTPUT"
+          if [[ "$TAG_NAME" == *-pre-* ]]; then echo "PRE=true" >> "$GITHUB_OUTPUT"; else echo "PRE=false" >> "$GITHUB_OUTPUT"; fi
       - name: Validate package.json version
         run: echo 'if (require("./web/package.json").version !== "${{steps.version.outputs.VERSION}}") process.exit(1)' | node
       - name: Setup cache
@@ -82,12 +86,15 @@ jobs:
           yarn build --base-href /app/
           yarn generate-worker
       - name: Setup SSH agent
+        if: steps.version.outputs.PRE != 'true'
         uses: webfactory/ssh-agent@v0.5.1
         with:
           ssh-private-key: ${{ secrets.SSH_DEPLOY_KEY }}
       - name: Checkout pages source
+        if: steps.version.outputs.PRE != 'true'
         run: git clone --depth 1 ${{env.PAGES_REPO_URL}}
       - name: Copy and deploy
+        if: steps.version.outputs.PRE != 'true'
         working-directory: cloudpilot-emu.github.io
         run: |
           test -x app && rm -fr app
@@ -117,5 +124,6 @@ jobs:
           zip -j ${{ env.CP_EMBEDDED_ZIP_NAME }} ${{ env.CP_EMBEDDED_ZIP_CONTENT }}
           gh release upload ${{ env.TAG }} ${{ env.CP_EMBEDDED_ZIP_NAME }}
       - name: Publish CP embedded to NPM
+        if: steps.version.outputs.PRE != 'true'
         working-directory: web/npm-embedded
         run: npm publish

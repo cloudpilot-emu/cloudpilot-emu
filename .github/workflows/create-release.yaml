@@ -2,7 +2,8 @@ name: Create release
 on:
     push:
         tags:
-            - '*'
+            - "[0-9]+.[0-9]+.[0-9]+"
+            - "[0-9]+.[0-9]+.[0-9]+-pre-[0-9]+"
 env:
     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     TAG: ${GITHUB_REF##*/}
@@ -19,4 +20,7 @@ jobs:
             - name: Checkout
               uses: actions/checkout@v3
             - name: Make sure that release exists
-              run: gh release create ${{ env.TAG }} -d -t "${{ env.RELEASE_TITLE }}" -n "${{ env.RELEASE_NOTES }}"
+              run: |
+                  PRE_FLAG=""
+                  if [[ "${{ env.TAG }}" == *-pre-* ]]; then PRE_FLAG="--prerelease"; fi
+                  gh release create ${{ env.TAG }} -d $PRE_FLAG -t "${{ env.RELEASE_TITLE }}" -n "${{ env.RELEASE_NOTES }}"
