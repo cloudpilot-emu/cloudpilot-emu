@@ -1,3 +1,7 @@
+# Version 2.3.1
+
+- Fix squashed button skin on some versions of FIrefox.
+
 # Version 2.3.0
 
 - Support for a paravirtualized rePalm PalmOS 5 build created by Dmitry
