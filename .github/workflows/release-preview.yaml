@@ -1,8 +1,8 @@
 name: Build and deploy preview release (PWA + CP embedded)
 on: workflow_dispatch
 env:
-  EM_VERSION: 6.0.0
-  NODE_VERSION: 24
+  EM_VERSION: 7.0.5
+  NODE_VERSION: 26
   EM_CACHE_FOLDER: emsdk
   PAGES_REPO_URL: git@github.com:cloudpilot-emu/cloudpilot-emu.github.io.git
 jobs:
