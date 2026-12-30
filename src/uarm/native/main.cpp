@@ -368,6 +368,7 @@ namespace {
 
         audioDriver.Pause();
         cli::Stop();
+        cli::ExecuteExitCommands(&commandContext);
 
         return true;
     }
