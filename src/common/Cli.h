@@ -34,6 +34,8 @@ namespace cli {
     void Stop();
 
     bool Execute(void* context);
+
+    void ExecuteExitCommands(void* context);
 };  // namespace cli
 
 #endif  // _CLI_H_

@@ -37,6 +37,7 @@ namespace {
     condition_variable cvExecuteTask;
 
     deque<string> script;
+    vector<vector<string>> exitCommands;
 
     class CommandEnvironmentImpl : public cli::CommandEnvironment {
        public:
@@ -320,13 +321,24 @@ namespace {
         command = _command;
         arguments = _arguments;
 
-        while (command) cvExecuteTask.wait(lock);
+        while (command && !stop) cvExecuteTask.wait(lock);
     }
 
     void CmdQuit(vector<string> args, cli::CommandEnvironment& env, void* context) {
         if (args.size() > 0) return env.PrintUsage();
 
         env.RequestQuit();
+    }
+
+    void CmdOnExit(vector<string> args, cli::CommandEnvironment& env, void* context) {
+        if (args.empty()) return env.PrintUsage();
+
+        if (!cli::GetCommand(args[0])) {
+            cout << "invalid command " << args[0] << endl << flush;
+            return;
+        }
+
+        exitCommands.push_back(args);
     }
 
     void CmdHelp(vector<string> args, cli::CommandEnvironment& env, void* context) {
@@ -423,10 +435,21 @@ namespace cli {
             {.name = "help", .description = "Show help.", .cmd = CmdHelp},
             {.name = "quit", .description = "Quit program.", .cmd = CmdQuit},
             {.name = "exit", .description = "Quit program.", .cmd = CmdQuit},
+            {.name = "on-exit",
+             .usage = "on-exit <command> [arguments...]",
+             .description = "Run a command when the program quits.",
+             .help = R"HELP(
+Run a command when the program quits, no matter whether the window is closed or
+the "quit" command is used. Can be used several times, the commands run in order.
+
+Example: on-exit save-image session.img card.img
+)HELP",
+             .cmd = CmdOnExit},
         });
 
         stop = false;
         command = nullptr;
+        exitCommands.clear();
 
         InitScript(scriptFile);
 
@@ -478,6 +501,22 @@ namespace cli {
         cvExecuteTask.notify_one();
 
         return quit;
+    }
+
+    void ExecuteExitCommands(void* context) {
+        const vector<vector<string>> pendingCommands = std::move(exitCommands);
+        exitCommands.clear();
+
+        for (const auto& words : pendingCommands) {
+            const Command* exitCommand = GetCommand(words[0]);
+            if (!exitCommand) continue;
+
+            bool quit = false;
+            CommandEnvironmentImpl commandEnvironment(*exitCommand, quit);
+
+            exitCommand->cmd(vector<string>(words.begin() + 1, words.end()), commandEnvironment,
+                             context);
+        }
     }
 
 }  // namespace cli

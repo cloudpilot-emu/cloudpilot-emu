@@ -240,6 +240,7 @@ void run(const Options& options) {
     };
 
     cli::Stop();
+    cli::ExecuteExitCommands(&commandContext);
     if (proxyHandler) proxyHandler->Teardown();
 
     SDL_Quit();
