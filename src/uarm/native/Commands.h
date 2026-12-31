@@ -1,6 +1,8 @@
 #ifndef _CLI_UARM_COMMANDS_H_
 #define _CLI_UARM_COMMANDS_H_
 
+#include <SDL.h>
+
 #include <functional>
 #include <string>
 #include <vector>
@@ -16,6 +18,7 @@ namespace commands {
         MainLoop& mainLoop;
         SdlAudioDriver& audioDriver;
         Rotation rotation;
+        SDL_Window* window;
     };
 
     void Register();
