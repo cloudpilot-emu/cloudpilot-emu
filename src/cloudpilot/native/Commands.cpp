@@ -18,6 +18,7 @@
 #include "EmMemory.h"
 #include "EmSession.h"
 #include "ExternalStorage.h"
+#include "InstallProgress.h"
 #include "SessionImage.h"
 #include "StackDump.h"
 #include "ZipfileWalker.h"
@@ -55,13 +56,16 @@ namespace {
         }
     }
 
-    void InstallOne(size_t len, uint8* buffer) {
-        DbInstaller::Result installationResult = DbInstaller(len, buffer).Install();
+    void InstallOne(size_t len, uint8* buffer, SDL_Window* window) {
+        InstallProgress progress(window, len);
+        DbInstaller::Result installationResult = DbInstaller(len, buffer, [&](size_t bytesRead) {
+                                                     progress.Update(bytesRead);
+                                                 }).Install();
 
         cout << translateInstallResult(installationResult) << endl << flush;
     }
 
-    void InstallFile(string path) {
+    void InstallFile(string path, SDL_Window* window) {
         unique_ptr<uint8[]> buffer;
         size_t len;
 
@@ -79,13 +83,13 @@ namespace {
 
                 if (content) {
                     cout << "installing " << walker.GetCurrentEntryName() << "... ";
-                    InstallOne(walker.GetCurrentEntrySize(), content);
+                    InstallOne(walker.GetCurrentEntrySize(), content, window);
                 }
 
                 walker.Next();
             }
         } else {
-            InstallOne(len, buffer.get());
+            InstallOne(len, buffer.get(), window);
         }
     }
 
@@ -197,9 +201,11 @@ namespace {
     void CmdInstallFile(vector<string> args, cli::CommandEnvironment& env, void* context) {
         if (args.empty()) return env.PrintUsage();
 
+        auto ctx = reinterpret_cast<commands::Context*>(context);
+
         for (auto file : args) {
             cout << "installing '" << file << "'..." << endl << flush;
-            InstallFile(file);
+            InstallFile(file, ctx->window);
         }
     }
 

@@ -13,7 +13,8 @@
 
 using namespace std;
 
-int32_t dbInstallerInstall(struct SyscallDispatch* sd, size_t len, void* data) {
+int32_t dbInstallerInstall(struct SyscallDispatch* sd, size_t len, void* data,
+                           std::function<void(size_t bytesRead)> onProgress) {
     if (!syscallDispatchM68kSupport(sd)) return DB_INSTALL_RESULT_ERR_NOT_SUPPORTED;
     if (!syscallDispatchPrepare(sd)) return DB_INSTALL_RESULT_ERR_NOT_CURRENTLY_POSSIBLE;
 
@@ -66,6 +67,8 @@ int32_t dbInstallerInstall(struct SyscallDispatch* sd, size_t len, void* data) {
 
             bytesRead += size;
             paceSetDreg(0, 0);
+
+            if (onProgress) onProgress(bytesRead);
         });
 
     Defer unregisterStubs([=]() {

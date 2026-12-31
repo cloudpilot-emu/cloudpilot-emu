@@ -12,6 +12,7 @@
 #include "CPEndian.h"
 #include "Cli.h"
 #include "FileUtil.h"
+#include "InstallProgress.h"
 #include "SoC.h"
 #include "app_launcher.h"
 #include "db_backup.h"
@@ -279,7 +280,10 @@ namespace {
 
         auto ctx = reinterpret_cast<commands::Context*>(context);
 
-        const auto result = dbInstallerInstall(ctx->soc->GetSyscallDispatch(), len, data.get());
+        InstallProgress progress(ctx->window, len);
+        const auto result =
+            dbInstallerInstall(ctx->soc->GetSyscallDispatch(), len, data.get(),
+                               [&](size_t bytesRead) { progress.Update(bytesRead); });
 
         switch (result) {
             case DB_INSTALL_RESULT_NEEDS_RESET:

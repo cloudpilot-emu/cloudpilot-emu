@@ -32,7 +32,8 @@ namespace {
         }
     }
 
-    DbInstaller::Result exmgrInstall(size_t bufferSize, uint8* buffer) {
+    DbInstaller::Result exmgrInstall(size_t bufferSize, uint8* buffer,
+                                     const std::function<void(size_t bytesRead)>& onProgress) {
         if (gSession->IsCpuStopped()) return DbInstaller::Result::failureInternal;
 
         size_t bytesRead = 0;
@@ -80,6 +81,8 @@ namespace {
             PUT_RESULT_VAL(Err, 0);
 
             gSession->TriggerDeadMansSwitch();
+
+            if (onProgress) onProgress(bytesRead);
         });
 
         LocalID localId;
@@ -95,8 +98,9 @@ namespace {
     }
 }  // namespace
 
-DbInstaller::DbInstaller(size_t bufferSize, uint8* buffer)
-    : bufferSize(bufferSize), buffer(buffer) {
+DbInstaller::DbInstaller(size_t bufferSize, uint8* buffer,
+                         std::function<void(size_t bytesRead)> onProgress)
+    : bufferSize(bufferSize), buffer(buffer), onProgress(std::move(onProgress)) {
     PreprocessDb();
 }
 
@@ -113,7 +117,7 @@ DbInstaller::Result DbInstaller::Install() {
 
     if (gSystemState.OSMajorVersion() == 3) {
         logPrintfDom(logging::domainInstaller, "attempting to install database via exgmgr");
-        Result result = exmgrInstall(bufferSize, buffer);
+        Result result = exmgrInstall(bufferSize, buffer, onProgress);
 
         // Some versions of PalmOS 3.x fail to install empty DBs
         if (result == Result::success || !isEmptyDb) return result;
@@ -125,7 +129,7 @@ DbInstaller::Result DbInstaller::Install() {
     }
 
     logPrintfDom(logging::domainInstaller, "installing database via exgmgr");
-    return exmgrInstall(bufferSize, buffer);
+    return exmgrInstall(bufferSize, buffer, onProgress);
 }
 
 void DbInstaller::PreprocessDb() {

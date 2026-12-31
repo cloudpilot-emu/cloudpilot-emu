@@ -312,8 +312,11 @@ namespace {
 
         commands::Register();
         cli::Start(options.script);
-        commands::Context commandContext{
-            .soc = soc, .mainLoop = mainLoop, .audioDriver = audioDriver, .rotation = rotation};
+        commands::Context commandContext{.soc = soc,
+                                         .mainLoop = mainLoop,
+                                         .audioDriver = audioDriver,
+                                         .rotation = rotation,
+                                         .window = window};
 
         uint64_t lastSpeedDump = timestampUsec();
 

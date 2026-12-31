@@ -2,7 +2,9 @@
 #ifndef _DB_INSTALLER_H_
 #define _DB_INSTALLER_H_
 
+#include <cstddef>
 #include <cstdint>
+#include <functional>
 
 #include "SoC.h"
 
@@ -18,6 +20,7 @@
 
 struct SyscallDispatch;
 
-int32_t dbInstallerInstall(struct SyscallDispatch* sd, size_t len, void* data);
+int32_t dbInstallerInstall(struct SyscallDispatch* sd, size_t len, void* data,
+                           std::function<void(size_t bytesRead)> onProgress = nullptr);
 
 #endif  // _DB_INSTALLER_H_

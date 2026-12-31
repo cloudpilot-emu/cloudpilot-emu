@@ -1,6 +1,7 @@
 #ifndef _DB_INSTALLER_H_
 #define _DB_INSTALLER_H_
 
+#include <functional>
 #include <memory>
 
 #include "EmCommon.h"
@@ -20,7 +21,8 @@ class DbInstaller {
     };
 
    public:
-    DbInstaller(size_t bufferSize, uint8* buffer);
+    DbInstaller(size_t bufferSize, uint8* buffer,
+                std::function<void(size_t bytesRead)> onProgress = nullptr);
 
     Result Install();
 
@@ -47,6 +49,8 @@ class DbInstaller {
     uint32 gap{2};
 
     unique_ptr<uint8[]> preprocessedDb;
+
+    std::function<void(size_t bytesRead)> onProgress;
 };
 
 #endif  // _DB_INSTALLER_H_
